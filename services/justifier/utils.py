@@ -6,7 +6,6 @@ def fill_database(ingestor):
     ingestor.upload_historical_cases(
         "/knowledge_base/historical_cases/historical_cases.jsonl")
     path0 = "/knowledge_base/expert_knowledge/PREVENTING_SUICIDE.md"
-    # path1 = "/knowledge_base/expert_knowledge/WHO_LIVE_LIFE.md"
     path1 = "/knowledge_base/expert_knowledge/RESOURCE_FOR_TEACHERS.md"
     ingestor.upload_expert_knowledge(path0)
     ingestor.upload_expert_knowledge(path1)

@@ -33,7 +33,7 @@ class ResponseGenerator:
             neutral_sentiment=classifier_response["additional_info"]["neutral_sentiment"],
             positive_sentiment=classifier_response["additional_info"]["positive_sentiment"],
             length=classifier_response["additional_info"]["length"],
-            keywords="".join(classifier_response["additional_info"]["keywords"]),
+            keywords=" ".join(classifier_response["additional_info"]["keywords"]),
             dataset_insights=self.dataset_insights,
             historical_cases=historical_cases,
             expert_knowledge=expert_knowledge,
@@ -55,3 +55,23 @@ class ResponseGenerator:
         )
 
         return expert_knowledge, historical_cases
+
+    def map_for_expert_kb(self, query: str) -> str:
+        user_prompt = """
+        You are a clinical interpretation layer for a retrieval system.
+
+        Your task is NOT to rewrite the text.
+
+        Your task is to:
+        1. Interpret the situation described in the text in a clinical / psychological perspective
+        2. Identify relevant mental health / suicide risk concepts
+        3. Produce a search query for retrieving expert knowledge about these concepts
+
+        Do NOT summarize the story.
+        Do NOT repeat emotional language.
+        Focus on clinical signals and warning signs.
+        
+        TEXT:
+        """
+
+        return self.generate_response(user_prompt + query)

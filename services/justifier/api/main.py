@@ -35,6 +35,11 @@ def search(req: RetrievalRequest):
     return retriever.search(req.query, req.source, req.document)
 
 
+@app.post("/map_text")
+def map_text(text: str):
+    return response_generator.map_for_expert_kb(text)
+
+
 @app.get("/show_collection_info")
 def show_collections():
     print(retriever.db.client.list_collections())
@@ -45,7 +50,8 @@ def show_collections():
 @app.post("/explain")
 def explain(text: str):
     historical_cases = retriever.search(text, "historical_cases")
-    expert_knowledge = retriever.search(text, "expert_knowledge")
+    mapped_text = response_generator.map_for_expert_kb(text)
+    expert_knowledge = retriever.search(mapped_text, "expert_knowledge")
 
     prediction = classifier.predict(text)
     additional_info = classifier.analyze(text)

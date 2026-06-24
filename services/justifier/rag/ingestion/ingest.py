@@ -5,8 +5,6 @@ from transformers import AutoTokenizer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from tqdm import tqdm
 from utils import open_markdown
-import re
-from collections import defaultdict
 
 
 class Ingestor:

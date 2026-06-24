@@ -63,28 +63,18 @@ Brief summary of the prediction.
 
 List the strongest signals supporting the prediction.
 
-# Evidence Contradicting the Prediction
+# Conflicting or Weak Evidence
 
 List signals that weaken or contradict the prediction.
 
-# Relevant Dataset Insights
+# Contextual Evidence Assessment
 
-Explain which dataset observations are relevant.
+Briefly:
 
-# Similar Historical Cases
-
-Explain similarities and differences between the retrieved cases and the current case.
-
-# Expert Knowledge
-
-Assess whether the classifier prediction is supported, contradicted, or not addressed by the retrieved expert knowledge.
-
-Focus on evaluating the prediction, not on recommending actions or interventions.
-
-# Uncertainty Analysis
-
-Discuss conflicting evidence and uncertainty.
+* Explain which dataset observations are relevant.
+* Explain similarities and differences between the retrieved historical cases and the current case.
+* Assess whether the classifier prediction is supported, contradicted, or not addressed by the retrieved expert knowledge.
 
 # Final Assessment
 
-Provide a balanced conclusion based only on the supplied evidence.
+Provide a conclusion that reflects the dominant direction of the evidence. Minor uncertainty should not override the main evidence-based assessment.

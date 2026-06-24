@@ -5,7 +5,7 @@
     },
     "llm_config": {
         "client": {
-            "model": "llama3:8b",
+            "model": "mistral",
             "host": "ollama",
             "port": 11434
         },
