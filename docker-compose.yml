@@ -1,0 +1,47 @@
+services:
+  classifier:
+    build:
+      context: ./services/classifier
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+
+  api:
+    build: 
+      context: ./services/justifier/
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    depends_on:
+      - classifier
+      - chroma
+    volumes:
+      - ./knowledge_base:/knowledge_base
+
+  chroma:
+    image: chromadb/chroma:latest
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./chroma_data:/chroma/chroma
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: always
+
+  ui:
+    build: ./services/justifier
+    ports:
+      - "8501:8501"
+    command: streamlit run ui/app.py --server.address=0.0.0.0 --server.port=8501
+    depends_on:
+      - api
+
+
+volumes:
+  ollama:

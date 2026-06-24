@@ -1,0 +1,29 @@
+{
+    "classifier_client_config": {
+        "host": "classifier",
+        "port": 8001
+    },
+    "llm_config": {
+        "client": {
+            "model": "llama3:8b",
+            "host": "ollama",
+            "port": 11434
+        },
+        "prompts_paths": {
+            "system_prompt": "llm/prompts/system_prompt.md",
+            "variable_desc": "llm/prompts/variable_definitions.md",
+            "explanation_task": "llm/prompts/explanation_task.md"
+        },
+        "dataset_insights_path": "/knowledge_base/dataset_insights/dataset_insights.md"
+    },
+    "rag_config": {
+        "embedding_model": "BAAI/bge-base-en-v1.5",
+        "vector_db_config": {
+            "host": "chroma", 
+            "port": 8000, 
+            "collection": "rag_base"
+        },
+        "top_k": 3,
+        "max_tokens": 480
+    }
+}

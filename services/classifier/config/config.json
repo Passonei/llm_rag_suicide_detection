@@ -1,0 +1,19 @@
+{
+    "preprocessing": {
+        "classifier_procedure": [
+            "lower", 
+            "remove_punctuation", 
+            "remove_links", 
+            "remove_numbers", 
+            "translate_emoji", 
+            "tokenize", 
+            "remove_stopwords", 
+            "lemmatize"
+        ]
+    },
+    "models": {
+        "vectorizer": "models/tfidf_vectorizer.pkl",
+        "classifier": "models/clf_logistic_regression.pkl",
+        "pipeline": "models/pipe.pkl"
+    }
+}
