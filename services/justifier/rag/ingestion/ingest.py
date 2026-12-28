@@ -54,6 +54,7 @@ class Ingestor:
         return len(texts)
 
     def upload_expert_knowledge(self, path: str):
+        doc_name = path.split("/")[-1]
         doc = open_markdown(path)
         sections = self.parse_sections(doc)
 
@@ -74,13 +75,13 @@ class Ingestor:
                 text = f"{title}\n{chunk}"
                 emb = self.embedder.encode([text])[0]
 
-                ids.append(f"{si}_{ci}")
+                ids.append(f"{doc_name}_{si}_{ci}")
                 texts.append(text)
                 embeddings.append(emb)
 
                 metadatas.append({
                     "source": "expert_knowledge",
-                    "document": path.split("/")[-1],
+                    "document": doc_name,
                     "section": title
                 })
 
