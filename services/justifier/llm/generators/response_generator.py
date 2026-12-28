@@ -15,7 +15,7 @@ class ResponseGenerator:
     def generate_response(self, text: str) -> str:
         return self.llm_client.generate(text)
 
-    def build_prompt(self, historical_cases, expert_knowledge, classifier_response):
+    def build_prompt(self, text, historical_cases, expert_knowledge, classifier_response):
         expert_knowledge, historical_cases = self._parse_docs(
             expert_knowledge, historical_cases
         )
@@ -26,7 +26,7 @@ class ResponseGenerator:
         --------------------------------------------------
 
         {self.explanation_task.format(
-            text=classifier_response["prediction"]["text"],
+            text=text,
             prediction=classifier_response["prediction"]["label"],
             confidence=classifier_response["prediction"]["probabilities"],
             negative_sentiment=classifier_response["additional_info"]["negative_sentiment"],

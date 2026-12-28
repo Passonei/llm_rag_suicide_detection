@@ -4,7 +4,7 @@ from rag.embedding.bge_embedder import Embedder
 from transformers import AutoTokenizer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from tqdm import tqdm
-from utils import open_markdown
+from utils import open_markdown, smart_truncate
 
 
 class Ingestor:
@@ -23,7 +23,7 @@ class Ingestor:
 
         start_id = self.collection.count()
         for i, doc in enumerate(documents):
-            safe_doc = self._smart_truncate(doc)
+            safe_doc = smart_truncate(doc, self.tokenizer, self.max_tokens)
 
             texts.append(safe_doc)
             ids.append(str(start_id + i))
@@ -142,21 +142,6 @@ class Ingestor:
                 },
                 [row["text"]]
             )
-
-    def _smart_truncate(self, text):
-        tokens = self.tokenizer.encode(text, add_special_tokens=False)
-
-        if len(tokens) <= self.max_tokens:
-            return text
-
-        start_size = int(self.max_tokens * 0.6)
-        end_size = self.max_tokens - start_size
-
-        start_tokens = tokens[:start_size]
-        end_tokens = tokens[-end_size:]
-
-        combined = start_tokens + end_tokens
-        return self.tokenizer.decode(combined, skip_special_tokens=True)
 
     def _is_header(self, text: str):
         text = text.strip()

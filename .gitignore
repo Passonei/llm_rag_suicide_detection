@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Knowledge base (see the README and knowledge_base/sources/sources.json).
+# Source PDFs are downloaded from their URLs, never committed.
+knowledge_base/sources/*.pdf
+knowledge_base/expert_knowledge/who_preventing_suicide_global_imperative_2014.md
+knowledge_base/expert_knowledge/sprc_role_of_high_school_teachers_2019.md

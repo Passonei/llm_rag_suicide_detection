@@ -9,7 +9,11 @@ text = st.text_area("Input text")
 
 if st.button("Run"):
     r = requests.post(API_URL, params={"text": text})
+    r.raise_for_status()
     data = r.json()
 
     st.subheader("Explanation")
-    st.write(data)
+    st.markdown(data["explanation"])
+
+    st.subheader("Timings (s)")
+    st.json(data["timings_s"])

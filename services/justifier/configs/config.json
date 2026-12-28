@@ -29,6 +29,14 @@
             "collection": "rag_base"
         },
         "top_k": 3,
-        "max_tokens": 480
+        "max_tokens": 480,
+        "historical_cases_file": "/knowledge_base/historical_cases/historical_cases.jsonl",
+        "expert_knowledge_files": [
+            "/knowledge_base/expert_knowledge/nimh_warning_signs_of_suicide.md",
+            "/knowledge_base/expert_knowledge/who_mhgap_job_aid_self_harm_suicide_2021.md",
+            "/knowledge_base/expert_knowledge/who_preventing_suicide_global_imperative_2014.md",
+            "/knowledge_base/expert_knowledge/sprc_role_of_high_school_teachers_2019.md",
+            "/knowledge_base/expert_knowledge/RESOURCE_FOR_TEACHERS.md"
+        ]
     }
 }

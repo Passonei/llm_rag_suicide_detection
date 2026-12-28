@@ -1,5 +1,9 @@
 VARIABLE DEFINITIONS
 
+Text:
+The text being analysed. A long text is shortened to its beginning and its end;
+"[...]" marks where the middle part was left out. Do not interpret the marker itself.
+
 Prediction:
 Binary classifier output.
 
@@ -28,6 +32,7 @@ These observations describe trends in the dataset and should not be treated as d
 
 Historical Cases:
 Semantically similar examples retrieved from historical training data.
+Long cases are shortened in the same way as the text, marked with "[...]".
 
 Expert Knowledge:
 Retrieved information from expert sources such as WHO guidelines and reports.
