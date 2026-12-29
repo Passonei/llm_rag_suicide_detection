@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from api.schemas import IngestRequest, RetrievalRequest
+from api.schemas import IngestRequest, RetrievalRequest, TextRequest
 from rag.ingestion.ingest import Ingestor
 from rag.retrieval.retriever import Retriever
 from llm.generators.response_generator import ResponseGenerator
@@ -36,8 +36,8 @@ def search(req: RetrievalRequest):
 
 
 @app.post("/map_text")
-def map_text(text: str):
-    return response_generator.map_for_expert_kb(text)
+def map_text(req: TextRequest):
+    return response_generator.map_for_expert_kb(req.text)
 
 
 @app.get("/show_collection_info")
@@ -48,7 +48,8 @@ def show_collections():
 
 
 @app.post("/explain")
-def explain(text: str):
+def explain(req: TextRequest):
+    text = req.text
     timings = {}
     with timer(timings, "total"):
         short_text = smart_truncate(text, ingestor.tokenizer, config["rag_config"]["max_tokens"])

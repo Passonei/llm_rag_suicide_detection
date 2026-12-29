@@ -20,6 +20,10 @@ class IngestRequest(BaseModel):
     docs: list[str]
 
 
+class TextRequest(BaseModel):
+    text: str
+
+
 class RetrievalRequest(BaseModel):
     query: str
     source: str

@@ -8,7 +8,7 @@ st.title("Suicide Risk Explanation System")
 text = st.text_area("Input text")
 
 if st.button("Run"):
-    r = requests.post(API_URL, params={"text": text})
+    r = requests.post(API_URL, json={"text": text})
     r.raise_for_status()
     data = r.json()
 
