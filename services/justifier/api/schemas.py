@@ -22,5 +22,5 @@ class IngestRequest(BaseModel):
 
 class RetrievalRequest(BaseModel):
     query: str
-    source: Optional[str] = None
+    source: str
     document: Optional[str] = None

@@ -10,12 +10,12 @@ class Retriever:
         self.k = config["top_k"]
 
     # separate query for historical cases and expert knoweledge
-    def search(self, query: str, source: str | None = None, document: str | None = None):
+    def search(self, query: str, source: str, document: str | None = None):
         q_emb = self.embedder.encode([query])[0]
 
-        where = {"source": source} if source else None
+        where = {"source": source}
         if document:
-            where["doc_name"] = document
+            where = {"$and": [where, {"doc_name": document}]}
 
         return self.collection.query(
             query_embeddings=[q_emb],
