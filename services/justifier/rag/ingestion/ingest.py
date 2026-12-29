@@ -2,9 +2,11 @@ import json
 from rag.vector_db.chroma_client import ChromaClient
 from rag.embedding.bge_embedder import Embedder
 from transformers import AutoTokenizer
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
 from tqdm import tqdm
 from utils import open_markdown, smart_truncate
+
+HEADINGS = [("#", "h1"), ("##", "h2"), ("###", "h3"), ("####", "h4")]
 
 
 class Ingestor:
@@ -15,7 +17,10 @@ class Ingestor:
         self.collection = self.db.get_collection()
         self.client_classifier = client_classifier
         self.tokenizer = AutoTokenizer.from_pretrained(config["embedding_model"])
-        self.splitter = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=50)
+        self.splitter = RecursiveCharacterTextSplitter(
+            chunk_size=config["chunk_size"], chunk_overlap=50
+        )
+        self.header_splitter = MarkdownHeaderTextSplitter(HEADINGS)
 
     def ingest(self, meta: dict, documents: list[str]):
         ids = []
@@ -56,70 +61,60 @@ class Ingestor:
     def upload_expert_knowledge(self, path: str):
         doc_name = path.split("/")[-1]
         doc = open_markdown(path)
-        sections = self.parse_sections(doc)
+        sections, metadata = self.parse_sections(doc)
 
         ids = []
         texts = []
         metadatas = []
-        embeddings = []
 
         for si, sec in enumerate(sections):
-
-            title = sec["title"]
-            content = sec["content"]
-
-            chunks = self._chunk_text(content)
-
-            for ci, chunk in enumerate(chunks):
-
-                text = f"{title}\n{chunk}"
-                emb = self.embedder.encode([text])[0]
-
+            for ci, chunk in enumerate(self.splitter.split_text(sec["content"])):
                 ids.append(f"{doc_name}_{si}_{ci}")
-                texts.append(text)
-                embeddings.append(emb)
-
+                texts.append(f"{sec['title']}\n{chunk}")
                 metadatas.append({
                     "source": "expert_knowledge",
-                    "document": doc_name,
-                    "section": title
+                    "doc_name": doc_name,
+                    "section": sec["title"],
+                    "title": metadata.get("title", ""),
+                    "publisher": metadata.get("publisher", ""),
+                    "year": metadata.get("year", ""),
+                    "license": metadata.get("license", ""),
                 })
+
+        if not texts:
+            print(f"Expert knowledge: {doc_name} has no sections", flush=True)
+            return
 
         self.collection.add(
             documents=texts,
-            embeddings=embeddings,
+            embeddings=self.embedder.encode(texts),
             ids=ids,
             metadatas=metadatas
         )
 
-    def parse_sections(self, text: str):
-        lines = text.split("\n")
+    def parse_sections(self, text: str) -> tuple[list[dict], dict]:
+        """Split a markdown file into sections by its # headings.
+
+        Returns the sections ({"title": heading path, "content": text}) and the
+        front matter (the key: value lines between the first two --- lines).
+        """
+        metadata = {}
+        if text.startswith("---"):
+            _, header, text = text.split("---", 2)
+            for line in header.strip().splitlines():
+                key, _, value = line.partition(": ")
+                metadata[key.strip()] = value.strip()
+        metadata.pop("url", None)
+        metadata.pop("pages", None)
 
         sections = []
-        current = None
+        for part in self.header_splitter.split_text(text):
+            path = " > ".join(part.metadata[key] for _, key in HEADINGS if key in part.metadata)
+            content = part.page_content.strip()
+            if content:
+                sections.append({"title": path or "UNKNOWN", "content": content})
 
-        for line in lines:
-            if self._is_header(line):
-                if current:
-                    sections.append(current)
-
-                current = {
-                    "title": line.strip(),
-                    "content": []
-                }
-            else:
-                if current is None:
-                    current = {"title": "UNKNOWN", "content": []}
-
-                current["content"].append(line)
-
-        if current:
-            sections.append(current)
-
-        for s in sections:
-            s["content"] = "\n".join(s["content"]).strip()
-
-        return sections
+        return sections, metadata
 
     def upload_historical_cases(self, path: str):
         with open(path, "r", encoding="utf-8") as f:
@@ -142,19 +137,3 @@ class Ingestor:
                 },
                 [row["text"]]
             )
-
-    def _is_header(self, text: str):
-        text = text.strip()
-        words = text.split()
-
-        return (
-            len(words) <= 8 and
-            (
-                text.endswith(":")
-                or text.istitle()
-                or text.isupper()
-            )
-        )
-
-    def _chunk_text(self, content):
-        return self.splitter.split_text(content)

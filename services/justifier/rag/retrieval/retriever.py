@@ -15,7 +15,7 @@ class Retriever:
 
         where = {"source": source} if source else None
         if document:
-            where["document"] = document
+            where["doc_name"] = document
 
         return self.collection.query(
             query_embeddings=[q_emb],
