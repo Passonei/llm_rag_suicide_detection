@@ -17,7 +17,7 @@
         "prompts_paths": {
             "system_prompt": "llm/prompts/system_prompt.md",
             "variable_desc": "llm/prompts/variable_definitions.md",
-            "explanation_task": "llm/prompts/explanation_task.md"
+            "second_opinion_task": "llm/prompts/second_opinion_task.md"
         },
         "dataset_insights_path": "/knowledge_base/dataset_insights/dataset_insights.md"
     },

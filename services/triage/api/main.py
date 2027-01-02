@@ -2,14 +2,14 @@ from fastapi import FastAPI
 from api.schemas import IngestRequest, RetrievalRequest, TextRequest
 from rag.ingestion.ingest import Ingestor
 from rag.retrieval.retriever import Retriever
-from llm.generators.response_generator import ResponseGenerator
+from llm.generators.second_opinion import SecondOpinionGenerator
 from classifier import ClassifierClient
-from triage import parse_second_opinion, review_reasons
+from review import parse_second_opinion, review_reasons
 from utils import fill_database, open_config, smart_truncate, timer
 
 
 app = FastAPI(
-    title="Explaination layer API",
+    title="Triage API",
     version="1.0.0"
 )
 
@@ -19,7 +19,7 @@ config = open_config("configs/config.json")
 classifier = ClassifierClient(**config["classifier_client_config"])
 ingestor = Ingestor(config["rag_config"], classifier)
 retriever = Retriever(config["rag_config"])
-response_generator = ResponseGenerator(config["llm_config"])
+generator = SecondOpinionGenerator(config["llm_config"])
 
 
 if retriever.collection.count() == 0:
@@ -38,7 +38,7 @@ def search(req: RetrievalRequest):
 
 @app.post("/map_text")
 def map_text(req: TextRequest):
-    return response_generator.map_for_expert_kb(req.text)
+    return generator.map_for_expert_kb(req.text)
 
 
 @app.get("/show_collection_info")
@@ -48,8 +48,8 @@ def show_collections():
     return {'ok': True}
 
 
-@app.post("/explain")
-def explain(req: TextRequest):
+@app.post("/triage")
+def triage(req: TextRequest):
     text = req.text
     timings = {}
     with timer(timings, "total"):
@@ -58,7 +58,7 @@ def explain(req: TextRequest):
         with timer(timings, "historical_search"):
             historical_cases = retriever.search(short_text, "historical_cases")
         with timer(timings, "mapping"):
-            mapped_text = response_generator.map_for_expert_kb(short_text)
+            mapped_text = generator.map_for_expert_kb(short_text)
         with timer(timings, "expert_search"):
             expert_knowledge = retriever.search(mapped_text, "expert_knowledge")
 
@@ -69,11 +69,11 @@ def explain(req: TextRequest):
         classifier_response = {"prediction": prediction, "additional_info": additional_info}
 
         with timer(timings, "prompt_building"):
-            final_prompt = response_generator.build_prompt(
+            final_prompt = generator.build_prompt(
                 short_text, historical_cases, expert_knowledge, classifier_response
             )
         with timer(timings, "response_generation"):
-            response = response_generator.generate_response(final_prompt, json_output=True)
+            response = generator.generate_response(final_prompt, json_output=True)
 
     opinion = parse_second_opinion(response)
     reasons = review_reasons(

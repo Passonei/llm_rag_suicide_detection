@@ -8,7 +8,7 @@ services:
 
   api:
     build: 
-      context: ./services/justifier/
+      context: ./services/triage/
       dockerfile: Dockerfile
     ports:
       - "127.0.0.1:8000:8000"
@@ -22,8 +22,6 @@ services:
     image: chromadb/chroma:latest
     ports:
       - "127.0.0.1:8002:8000"
-    volumes:
-      - ./chroma_data:/chroma/chroma
 
   ollama:
     image: ollama/ollama:latest
@@ -42,7 +40,7 @@ services:
     restart: always
 
   ui:
-    build: ./services/justifier
+    build: ./services/triage
     ports:
       - "127.0.0.1:8501:8501"
     command: streamlit run ui/app.py --server.address=0.0.0.0 --server.port=8501

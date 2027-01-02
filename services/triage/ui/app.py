@@ -1,7 +1,7 @@
 import streamlit as st
 import requests
 
-API_URL = "http://api:8000/explain"
+API_URL = "http://api:8000/triage"
 
 st.title("Suicide Risk Triage")
 

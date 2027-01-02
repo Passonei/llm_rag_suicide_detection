@@ -1,9 +1,9 @@
 from llm.clients.llm_client import OllamaClient
-from triage import LABELS
+from review import LABELS
 from utils import open_markdown
 
 
-class ResponseGenerator:
+class SecondOpinionGenerator:
     def __init__(self, config: dict):
         self.llm_client = OllamaClient(**config["client"])
         self.dataset_insights = []
@@ -11,7 +11,7 @@ class ResponseGenerator:
         self.dataset_insights = open_markdown(config["dataset_insights_path"])
         self.system_prompt = open_markdown(prompts["system_prompt"])
         self.variable_desc = open_markdown(prompts["variable_desc"])
-        self.explanation_task = open_markdown(prompts["explanation_task"])
+        self.task = open_markdown(prompts["second_opinion_task"])
 
     def generate_response(self, text: str, json_output: bool = False) -> str:
         return self.llm_client.generate(text, json_output)
@@ -26,7 +26,7 @@ class ResponseGenerator:
 
         --------------------------------------------------
 
-        {self.explanation_task.format(
+        {self.task.format(
             text=text,
             negative_sentiment=classifier_response["additional_info"]["negative_sentiment"],
             neutral_sentiment=classifier_response["additional_info"]["neutral_sentiment"],
