@@ -7,13 +7,15 @@ class OllamaClient:
         self.url = f"http://{host}:{port}/api/generate"
         self.options = options or {}
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, json_output: bool = False) -> str:
         payload = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
             "options": self.options,
         }
+        if json_output:
+            payload["format"] = "json"
 
         r = requests.post(self.url, json=payload)
         r.raise_for_status()

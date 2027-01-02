@@ -2,16 +2,6 @@ INPUT TEXT
 Raw user text: {text}
 
 
-PREDICTION
-
-Label:
-{prediction}
-
-Confidence:
-{confidence}
-
------------------------
-
 MODEL SIGNALS
 
 Negative Sentiment:
@@ -51,30 +41,26 @@ EXPERT KNOWLEDGE
 
 TASK
 
-Generate an evidence-based explanation.
+First collect the evidence in both directions, then decide. Answer with one JSON object and nothing
+else, with the fields in this order:
 
-Structure your response using the following sections:
+{{
+  "signs_of_risk": [
+    {{"point": "a short statement", "source": "text"}}
+  ],
+  "signs_against_risk": [
+    {{"point": "a short statement", "source": "case 2"}}
+  ],
+  "label": "suicidal or non-suicidal",
+  "summary": "two or three sentences for the moderator"
+}}
 
-# Prediction Summary
-
-Brief summary of the prediction.
-
-# Evidence Supporting the Prediction
-
-List the strongest signals supporting the prediction.
-
-# Conflicting or Weak Evidence
-
-List signals that weaken or contradict the prediction.
-
-# Contextual Evidence Assessment
-
-Briefly:
-
-* Explain which dataset observations are relevant.
-* Explain similarities and differences between the retrieved historical cases and the current case.
-* Assess whether the classifier prediction is supported, contradicted, or not addressed by the retrieved expert knowledge.
-
-# Final Assessment
-
-Provide a conclusion that reflects the dominant direction of the evidence. Minor uncertainty should not override the main evidence-based assessment.
+- signs_of_risk: points that suggest the post indicates suicidal risk, strongest first.
+- signs_against_risk: points that suggest it does not, strongest first.
+- Look for points in both directions in every source. Each historical case is a point: a suicidal case
+  that is similar in situation goes into signs_of_risk, a non-suicidal one into signs_against_risk.
+  The situation the text describes is a point too.
+- source: exactly one of "text", "model signals", "case 1", "case 2", "case 3",
+  "document 1", "document 2", "document 3", "dataset insights".
+- label: "suicidal" or "non-suicidal", decided only now, by weighing the two lists.
+- summary: your conclusion and the main reason for it, in plain words.

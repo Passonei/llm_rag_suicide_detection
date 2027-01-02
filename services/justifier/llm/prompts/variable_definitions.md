@@ -4,12 +4,6 @@ Text:
 The text being analysed. A long text is shortened to its beginning and its end;
 "[...]" marks where the middle part was left out. Do not interpret the marker itself.
 
-Prediction:
-Binary classifier output.
-
-Confidence:
-Probability assigned by the classifier. Difiened as distance from decision bound, set to 0.5.
-
 Negative Sentiment:
 Sentiment score in range [0,1].
 Higher values indicate more negative emotional tone.

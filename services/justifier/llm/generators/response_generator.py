@@ -1,4 +1,5 @@
 from llm.clients.llm_client import OllamaClient
+from triage import LABELS
 from utils import open_markdown
 
 
@@ -12,8 +13,8 @@ class ResponseGenerator:
         self.variable_desc = open_markdown(prompts["variable_desc"])
         self.explanation_task = open_markdown(prompts["explanation_task"])
 
-    def generate_response(self, text: str) -> str:
-        return self.llm_client.generate(text)
+    def generate_response(self, text: str, json_output: bool = False) -> str:
+        return self.llm_client.generate(text, json_output)
 
     def build_prompt(self, text, historical_cases, expert_knowledge, classifier_response):
         expert_knowledge, historical_cases = self._parse_docs(
@@ -27,8 +28,6 @@ class ResponseGenerator:
 
         {self.explanation_task.format(
             text=text,
-            prediction=classifier_response["prediction"]["label"],
-            confidence=classifier_response["prediction"]["probabilities"],
             negative_sentiment=classifier_response["additional_info"]["negative_sentiment"],
             neutral_sentiment=classifier_response["additional_info"]["neutral_sentiment"],
             positive_sentiment=classifier_response["additional_info"]["positive_sentiment"],
@@ -44,7 +43,7 @@ class ResponseGenerator:
 
     def _parse_docs(self, expert_knowledge, historical_cases) -> tuple[str, str, str]:
         historical_cases = "\n\n".join(
-            f"CASE {i+1}\nHistorical_label: {metadata['label']}\nModel confidence: {metadata['model_confidence']}\nText:'{text}'\n"
+            f"CASE {i+1}\nHistorical_label: {LABELS.get(int(metadata['label']), metadata['label'])}\nModel confidence: {metadata['model_confidence']}\nText:'{text}'\n"
             for i, (metadata, text) in enumerate(zip(historical_cases["metadatas"][0], historical_cases["documents"][0]))
         )
         expert_knowledge = "\n\n".join(

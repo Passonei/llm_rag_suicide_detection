@@ -4,6 +4,7 @@ from rag.ingestion.ingest import Ingestor
 from rag.retrieval.retriever import Retriever
 from llm.generators.response_generator import ResponseGenerator
 from classifier import ClassifierClient
+from triage import parse_second_opinion, review_reasons
 from utils import fill_database, open_config, smart_truncate, timer
 
 
@@ -72,9 +73,16 @@ def explain(req: TextRequest):
                 short_text, historical_cases, expert_knowledge, classifier_response
             )
         with timer(timings, "response_generation"):
-            response = response_generator.generate_response(final_prompt)
+            response = response_generator.generate_response(final_prompt, json_output=True)
 
+    opinion = parse_second_opinion(response)
+    reasons = review_reasons(
+        opinion, prediction, historical_cases, config["triage"]["confidence_threshold"]
+    )
     return {
-        "explanation": response,
+        "classifier": {"label": prediction["label"], "confidence": prediction["probabilities"]},
+        "second_opinion": opinion,
+        "raw_response": None if opinion else response, 
+        "review": {"flag": bool(reasons), "reasons": reasons},
         "timings_s": {key: round(value, 2) for key, value in timings.items()},
     }
