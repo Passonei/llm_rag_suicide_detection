@@ -24,8 +24,8 @@
     "rag_config": {
         "embedding_model": "BAAI/bge-base-en-v1.5",
         "vector_db_config": {
-            "host": "chroma", 
-            "port": 8000, 
+            "host": "chroma",
+            "port": 8000,
             "collection": "rag_base"
         },
         "top_k": 3,
@@ -38,5 +38,8 @@
             "/knowledge_base/expert_knowledge/who_preventing_suicide_global_imperative_2014.md",
             "/knowledge_base/expert_knowledge/sprc_role_of_high_school_teachers_2019.md"
         ]
+    },
+    "triage": {
+        "confidence_threshold": 30
     }
 }
