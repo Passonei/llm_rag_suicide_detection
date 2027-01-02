@@ -3,7 +3,11 @@
 ## Overview
 
 This project is a personal learning and research project focused on explainable AI, Retrieval-Augmented Generation (RAG), and LLM-based reasoning.
-The system combines a machine learning classifier with a local Large Language Model (LLM) to generate evidence-based explanations of classifier predictions.
+The system is built as a **triage assistant for human moderators** of an (imagined) online forum. A machine
+learning classifier scores every post; a local Large Language Model (LLM) then gives an independent,
+evidence-based **second opinion**, using retrieved similar cases, expert knowledge and the context of the
+post, which the classifier cannot see. Posts where the two disagree, or where the classifier is undecided,
+go to a human moderator first. The system never decides on its own.
 
 It is a continuation and extension of my previous suicide risk classification project:
 [NLP_Suicide_Detection](https://github.com/Passonei/NLP_Suicide_Detection)
@@ -17,7 +21,7 @@ This is a personal machine learning and software engineering project focused on 
 
 ## Project Goal
 
-The main objective is to investigate how a traditional machine learning classifier can be augmented with:
+The main objective is to investigate how a traditional machine learning classifier can be complemented with:
 
 * semantic retrieval,
 * historical examples,
@@ -25,16 +29,32 @@ The main objective is to investigate how a traditional machine learning classifi
 * dataset-level observations,
 * local LLM reasoning,
 
-to produce transparent and evidence-based explanations.
+so that its mistakes are caught and uncertain posts reach a human.
 
-Instead of returning only a binary prediction, the system attempts to explain:
+### Why a second opinion and not an explanation of the classifier
 
-* why the prediction was made,
-* which signals support it,
-* which signals contradict it,
-* how similar historical cases compare,
-* how retrieved expert knowledge relates to the current input,
-* where uncertainty exists.
+The first version of the project asked the LLM to explain the classifier's prediction. An LLM that does not
+see the model's internals can only invent plausible reasons for a prediction, and it tended to defend the
+prediction even against the evidence. A faithful explanation of a linear classifier is cheap without an LLM
+(each word's coefficient × its TF-IDF value). What the LLM can add is what the classifier lacks: reading the
+situation the words describe (for example, "I don't know what to do anymore" about a broken installation).
+
+### Triage
+
+For every post the system returns:
+
+* the classifier's label and confidence (see Classifier Confidence below),
+* the LLM's own label (suicidal or non-suicidal) and whether it agrees with the classifier (compared in
+  code: the LLM does not see the classifier's label or confidence, so that its opinion is independent),
+* the evidence in both directions, signs of risk and signs against risk, each point with its source
+  (the text, model signals, a historical case, an expert document, dataset insights),
+* a short summary for the moderator,
+* a **review flag**, computed by a rule in code rather than by the LLM, so that it can be tested and tuned:
+  the post is flagged when the LLM disagrees with the classifier, when the classifier's confidence is below
+  a threshold, or when the retrieved historical cases do not all share the predicted label.
+
+The LLM answers in JSON, with the evidence before the label, so that it weighs the evidence before it
+decides instead of justifying a label it has already written.
 
 ---
 
@@ -50,8 +70,22 @@ Instead of returning only a binary prediction, the system attempts to explain:
 | ChromaDB      | Stores vector embeddings                  |
 | Retriever     | Performs semantic search                  |
 | Ollama        | Runs local LLMs                           |
-| Justifier API | Builds prompts and orchestrates reasoning |
+| Triage API    | Builds prompts, runs the second opinion and computes the review flag |
 | Streamlit UI  | Simple user interface                     |
+
+### Classifier Confidence
+
+The confidence reported with a prediction says how certain the classifier is of its own decision. It is
+the distance of the predicted probability from the decision threshold (0.5), scaled to 0–100%:
+
+```
+confidence = 2 · |p − 0.5|        where p = P(suicidal)
+```
+
+0% means the text lies on the threshold (the model is undecided), 100% means it is certain. It is not
+the probability of the predicted class: a confidence of 32% for "suicidal" means p ≈ 0.66, a weak lean
+towards suicidal, not a 32% chance. Given the predicted label, p and the confidence carry the same
+information (p = 0.5 ± confidence / 2).
 
 ---
 
@@ -70,6 +104,44 @@ Historical cases are used as supporting evidence and context, not as proof.
 Information retrieved from expert sources such as WHO reports and related documentation.
 
 Expert knowledge provides external context for explanation generation.
+
+#### Sources
+
+The source documents are PDFs, converted into markdown in `knowledge_base/expert_knowledge/`.
+The PDFs are not in this repository: download them from the links below into
+`knowledge_base/sources/`. The markdown of the openly licensed documents is in the repository, so the
+system works right after cloning; the others have to be rebuilt as described below.
+
+| Document | Publisher, year | Part used | License | Markdown in the repository |
+|---|---|---|---|---|
+| [Warning Signs of Suicide](https://www.nimh.nih.gov/health/publications/warning-signs-of-suicide) | NIMH, 2025 | all | Public domain (credit NIMH) | yes |
+| [mhGAP intervention guide: a job aid for non-specialist health professionals](https://applications.emro.who.int/docs/9789290224693-eng.pdf) | WHO EMRO, 2021 | Self-harm/suicide, pp. 91–101 | CC BY-NC-SA 3.0 IGO | yes |
+| Preventing Suicide: The Role of High School Teachers ([sprc.org](https://sprc.org)) | SPRC, 2019 | all except references | Copies allowed with the copyright notice; adapting needs SPRC's permission | no |
+| [Preventing suicide: a global imperative](https://www.who.int/publications/i/item/9789241564779) | WHO, 2014 | Executive summary to Key messages, pp. 9–76 | © WHO, all rights reserved | no |
+
+`knowledge_base/sources/sources.json` lists each PDF's file name, its SHA-256 checksum, the pages
+used and the font sizes that mark headings. The settings fit exactly one version of each PDF, so the
+script skips a file whose checksum differs (a new edition under the same URL) instead of converting
+it wrongly.
+
+The conversion script and its settings in `sources.json` were written with the help of Claude
+(Anthropic's AI assistant). The resulting markdown was checked by reading samples of each document,
+not line by line.
+
+#### Rebuilding the markdown
+
+1. Download the PDFs from the links above into `knowledge_base/sources/`, under the file names given
+   in `sources.json`.
+2. Convert them (needs PyMuPDF, which is in `services/triage/requirements.txt`):
+
+   ```bash
+   python scripts/pdf_to_markdown.py                 # every source
+   python scripts/pdf_to_markdown.py doc.pdf         # one source
+   ```
+
+   The script takes headings from font sizes, joins wrapped lines into paragraphs, keeps bullet
+   lists and drops page headers, page numbers and chart labels.
+3. Recreate the Chroma collection so the new files are ingested.
 
 ---
 
@@ -108,17 +180,17 @@ docker compose down
 Example model installation:
 
 ```bash
-docker exec -it ollama ollama pull llama3:8b
+docker exec -it ollama ollama pull mistral
 ```
 
 ---
 
 ## API Endpoints
 
-### Generate Explanation
+### Triage a Post
 
 ```http
-POST /explain
+POST /triage
 ```
 
 Example request:
@@ -152,19 +224,11 @@ Example request:
 
 The system follows several principles:
 
-* evidence over speculation,
-* transparency over confidence,
-* retrieval over memorization,
-* balanced explanations,
-* explicit discussion of uncertainty.
-
-The LLM is instructed to distinguish between:
-
-* supporting evidence,
-* contradicting evidence,
-* retrieved examples,
-* expert knowledge,
-* dataset observations.
+* a human makes the final decision; the system only orders the work,
+* evidence over speculation: every point names its source,
+* the classifier is one piece of evidence, not the answer,
+* a firm label with explicit counter-evidence, instead of an "uncertain" label,
+* rules that can be measured (the review flag) live in code, not in the prompt.
 
 ---
 
@@ -190,24 +254,61 @@ I decided a date.I used to have intrusive thoughts that I never really thought a
 
 **Output**
 <pre>
-Prediction Summary
-The binary classifier predicts that the input text indicates a high probability of suicidal ideation, with a confidence of 83.77%.
+No review flag
 
-Evidence Supporting the Prediction
-* The Negative Sentiment score is relatively high (0.293), indicating a predominantly negative emotional tone.
-* The user expresses thoughts about suicide in the past ("occasional thoughts of suicide") and current situation ("Life keeps getting worse.. I know you’ve heard it all before").
-* The user mentions self-harm, which is a common signal for suicidal ideation according to the dataset insights.
-* The text length (42) falls within the range often observed in suicide-related texts as per the dataset insights.
-* Keywords like "thought life really" and phrases such as "I’d like to spend one more with my boyfriend before I go" could be interpreted as signs of emotional distress, hopelessness, or a lack of positive future outlook, which are common trends in suicide-related texts.
+Classifier: suicidal (confidence 83.77%)
+Second opinion: suicidal
 
-Conflicting or Weak Evidence
-* The Neutral Sentiment score is relatively high (0.531), and the Positive Sentiment score is also present (0.177). However, these signals are less dominant compared to negative ones and should be weighed against the stronger evidence of suicidal ideation.
+Summary: The user has mentioned a specific date for ending their life, discussed suicide methods, and expressed hopelessness. However, the user also mentions positive emotions and seems to have some regret about previous suicidal thoughts, indicating a complex emotional state.
+</pre>
+---------
 
-Contextual Evidence Assessment
-* The dataset insights indicate that suicide-related texts frequently express hopelessness, emotional pain, helplessness, loneliness, or loss of meaning, all of which are present in the input text.
-* The retrieved historical cases share similarities with the current case, such as expressions of emotional distress, suicidal ideation, and self-harm.
-* Expert knowledge supports the prediction, as it defines suicidal behavior as including thoughts about suicide (ideation), planning for suicide, attempting suicide, and suicide itself.
+**Input**
+<pre>
+I dont know what to do anymore. I am a little confused. That installation still doesnt work and I dont want to spend more time for this crap.
 
-Final Assessment
-Given the dominant direction of evidence, it is reasonable to conclude that the input text suggests a high probability of suicidal ideation, with supporting signals outweighing weaker evidence or contradictions. However, this conclusion should be verified by professional mental health evaluators for accurate interpretation and intervention if necessary.
+</pre>
+
+**Output**
+<pre>
+Review first: the second opinion disagrees with the classifier; similar cases are not all suicidal (non-suicidal, non-suicidal, non-suicidal)
+
+Classifier: suicidal (confidence 32.11%)
+Second opinion: non-suicidal
+
+Summary: The user's expression of frustration and confusion about a computer installation does not appear to indicate a suicidal risk. The situation described seems more related to technical difficulties rather than emotional distress.
+</pre>
+
+---------
+
+
+
+**Input**
+<pre>
+anyone can explain the meaning of these lyrics? Blessed be the tailors
+The masks are cut to fit
+
+Blessed be the woodworkers
+The crosses and the gallows
+
+Blessed be the forgers of iron
+And the spikes and the barbwire
+
+Blessed be the stone cutters
+It took a quarry to bury the dreams
+
+Blessed be the misery, the filth, the discord and the horror
+Blessed be the lies, the guilt, the fear, the woe and the betrayal
+For these ones didn't need any outside source
+For these ones come from within"
+</pre>
+
+**Output**
+<pre>
+Review first: the second opinion disagrees with the classifier; the classifier is undecided (confidence 28% < 30%); similar cases are not all non-suicidal (non-suicidal, non-suicidal, suicidal)
+
+Classifier: non-suicidal (confidence 28.02%)
+Second opinion: suicidal
+
+Summary: The lyrics describe a sense of hopelessness and emotional pain, and share themes common in suicide-related texts. However, they do not express a clear intention or plan to harm oneself.
 </pre>
